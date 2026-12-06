@@ -10,7 +10,7 @@
     "Discover inverters": "Wechselrichter suchen",
     "Discovery subnet": "Such-Subnetz",
     "Enable inverter control": "Wechselrichter-Steuerung aktivieren",
-    "Experimental: Modbus TCP for the WiFi/LAN dongle 2.0.": "Experimentell: Modbus TCP für den WLAN/LAN-Dongle 2.0.",
+    "Modbus TCP: for the WiFi/LAN dongle 2.0 connected by LAN.": "Modbus TCP: für den WLAN/LAN-Dongle 2.0 am LAN.",
     "Found %s inverter(s). Searched %s addresses.": "%s Wechselrichter gefunden. %s Adressen durchsucht.",
     "GoodWe settings": "GoodWe-Einstellungen",
     "Info": "Info",

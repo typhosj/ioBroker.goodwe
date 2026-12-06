@@ -10,7 +10,7 @@
     "Discover inverters": "Découvrir les onduleurs",
     "Discovery subnet": "Sous-réseau de découverte",
     "Enable inverter control": "Activer le pilotage de l'onduleur",
-    "Experimental: Modbus TCP for the WiFi/LAN dongle 2.0.": "Expérimental : Modbus TCP pour le dongle WiFi/LAN 2.0.",
+    "Modbus TCP: for the WiFi/LAN dongle 2.0 connected by LAN.": "Modbus TCP : pour le dongle WiFi/LAN 2.0 connecté en LAN.",
     "Found %s inverter(s). Searched %s addresses.": "%s onduleur(s) trouvé(s). %s adresses recherchées.",
     "GoodWe settings": "Paramètres GoodWe",
     "Info": "Info",

@@ -438,7 +438,7 @@ function GoodWeConfig(props: {
               <TextField
                 fullWidth
                 helperText={t(
-                  "Experimental: Modbus TCP for the WiFi/LAN dongle 2.0.",
+                  "Modbus TCP: for the WiFi/LAN dongle 2.0 connected by LAN.",
                 )}
                 label={t("Connection")}
                 select
