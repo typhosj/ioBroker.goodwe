@@ -267,7 +267,7 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 ### **WORK IN PROGRESS**
 - Modbus TCP is no longer marked as experimental: users have confirmed it on the WiFi/LAN dongle 2.0 (#59).
 - A missing or unusable inverter address, active inverter faults and battery alarms show on the page "Health" of admin 8.4.0 and later.
-- An unusable inverter address, such as 127.0.0.1, is logged as an error with the reason instead of as "No inverter IP address configured yet".
+- An unusable inverter address is logged as an error with the reason, no longer as a missing address.
 
 ### 1.4.0 (2026-11-26)
 - The battery discharge current can be written when inverter control is on, so a script can restore a lower limit after a reboot of the inverter (#60).
