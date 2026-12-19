@@ -264,7 +264,7 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.5.0 (2026-12-19)
 - Modbus TCP is no longer marked as experimental: users have confirmed it on the WiFi/LAN dongle 2.0 (#59).
 - A missing or unusable inverter address, active inverter faults and battery alarms show on the page "Health" of admin 8.4.0 and later.
 - An unusable inverter address is logged as an error with the reason, no longer as a missing address.
@@ -299,11 +299,6 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 - The network discovery scans at most four subnets, starting with the one of the configured inverter address. Container bridges and VPN adapters no longer turn a scan into thousands of probes.
 - A register the inverter rejects is reported as a Modbus exception right away instead of running into the full timeout of every retry.
 - Reworked the poll cycle to cut the UDP traffic to the inverter. `pollCycle` now means the interval of the live data (`RunningData`, `ExtComData`, `BMSInfo`) and accepts values from 2 seconds, where it started at 10 before. The optional register groups other than the settings no longer run all at once every cycle but share one slot that is served round robin roughly every 30 seconds, and the static `DeviceInfo` is read once per connection instead of every cycle. With the default settings this is 32 register requests per minute instead of 54, and every request that is not sent is one whose answer cannot get lost. The small `BMSInfo` read now goes first in every cycle, because the first request after the idle gap loses the most answers.
-
-### 1.1.3 (2026-08-28)
-- Fixed the adapter crashing with `Cannot read properties of undefined (reading 'debug')`: the logger is now read when it is used instead of being captured before the adapter assigned it.
-- Fixed the adapter staying offline after a single lost UDP answer. The socket is rebound after a timeout, so a late answer can no longer be mistaken for the answer of the next register group.
-- The first failed reconnect is logged as a warning again, so an adapter that turned yellow no longer stays silent.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
