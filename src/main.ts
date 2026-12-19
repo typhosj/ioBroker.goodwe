@@ -17,10 +17,8 @@ import {
 } from "./lib/config";
 import { applyControlWrite, writableStateIds } from "./lib/control";
 import { errorMessage } from "./lib/errors";
-import {
-  extractIpv4Address,
-  validateIpv4Address,
-} from "./lib/goodwe-discovery";
+import { healthFindings } from "./lib/health";
+import { readConfiguredIp } from "./lib/goodwe-discovery";
 import { GoodWePollScheduler } from "./scheduler";
 import GoodWeStateManager from "./states";
 
@@ -60,22 +58,21 @@ class Goodwe extends utils.Adapter {
     await this.states.InitializeObjects();
     await this.states.SetConnection(false);
 
-    const configuredIp = extractIpv4Address(this.config.ipAddr);
+    const configured = readConfiguredIp(this.config.ipAddr);
 
-    if (configuredIp === "") {
+    if (configured.invalid !== undefined) {
+      this.log.error(
+        `Invalid inverter IP address "${this.config.ipAddr}": ${configured.invalid}`,
+      );
+      return;
+    }
+
+    if (configured.ip === "") {
       this.log.warn("No inverter IP address configured yet");
       return;
     }
 
-    this.config.ipAddr = configuredIp;
-    const ipValidation = validateIpv4Address(this.config.ipAddr);
-
-    if (!ipValidation.valid) {
-      this.log.error(
-        `Invalid inverter IP address "${this.config.ipAddr}": ${ipValidation.reason}`,
-      );
-      return;
-    }
+    this.config.ipAddr = configured.ip;
 
     const transport = normalizeTransport(this.config.transport);
 
@@ -119,6 +116,23 @@ class Goodwe extends utils.Adapter {
   }
 
   async onMessage(obj: AdapterMessage): Promise<void> {
+    // Page "Health" of admin 8.4.0 and later; answered from the last poll.
+    if (obj?.command === "getHealth") {
+      if (obj.callback) {
+        const findings = healthFindings({
+          ipAddr: this.config.ipAddr,
+          online: this.inverter.Status,
+          workMode: this.inverter.RunningData.WorkMode,
+          errorMessage: this.inverter.RunningData.ErrorMessage,
+          bmsErrorCode: this.inverter.BmsInfo.ErrorCode,
+        });
+
+        this.sendTo(obj.from, obj.command, { findings }, obj.callback);
+      }
+
+      return;
+    }
+
     await handleAdapterMessage(this, obj);
   }
 

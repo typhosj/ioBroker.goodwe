@@ -222,6 +222,16 @@ Leave it off if you only want to read data.
 
 ## Troubleshooting
 
+### Health page in admin
+
+Admin 8.4.0 and later have a page "Health" that asks adapters for their problems. The adapter lists there what is wrong right now, from its last poll and without an extra request to the inverter:
+
+* a missing or unusable inverter IP address in the instance settings, with the reason (area "Configuration");
+* an active inverter fault from `RunningData.ErrorMessage`, by the names in `RunningData.ErrorMessageActive` (area "Devices"). While `RunningData.WorkMode` is off-grid, the missing grid ("Utility Loss") is the operating mode and is not reported;
+* an active battery alarm from `BMSInfo.ErrorCode`, by the names in `BMSInfo.ErrorCodeActive` (area "Devices").
+
+All of them are errors, so admin also raises its notification about new errors. An entry goes away by itself once the problem is gone. While the inverter does not answer, the adapter reports no faults, as its values may be old; admin itself reports the lost connection. Older admin versions do not ask, and nothing changes there.
+
 ### Inverter not found or not reachable
 
 The adapter talks to the inverter directly, without the GoodWe cloud: over UDP port 8899, or over Modbus TCP on port 502 when `transport` is `tcp`. If the search finds nothing or the IP check fails, go through these points:
@@ -256,6 +266,8 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 -->
 ### **WORK IN PROGRESS**
 - Modbus TCP is no longer marked as experimental: users have confirmed it on the WiFi/LAN dongle 2.0 (#59).
+- A missing or unusable inverter address, active inverter faults and battery alarms show on the page "Health" of admin 8.4.0 and later.
+- An unusable inverter address, such as 127.0.0.1, is logged as an error with the reason instead of as "No inverter IP address configured yet".
 
 ### 1.4.0 (2026-11-26)
 - The battery discharge current can be written when inverter control is on, so a script can restore a lower limit after a reboot of the inverter (#60).

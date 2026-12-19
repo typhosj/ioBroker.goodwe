@@ -143,6 +143,9 @@
     "type": "energy",
     "compact": true,
     "messagebox": true,
+    "supportedMessages": {
+      "health": true
+    },
     "connectionType": "local",
     "dataSource": "poll",
     "adminUI": {

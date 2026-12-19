@@ -14,6 +14,7 @@ exports.getIpv4CandidatesFromSubnet = getIpv4CandidatesFromSubnet;
 exports.isGoodWeIdInfoResponse = isGoodWeIdInfoResponse;
 exports.parseIdInfoResponse = parseIdInfoResponse;
 exports.probeGoodWeInverter = probeGoodWeInverter;
+exports.readConfiguredIp = readConfiguredIp;
 exports.validateIpv4Address = validateIpv4Address;
 const node_dgram_1 = __importDefault(require("node:dgram"));
 const node_os_1 = __importDefault(require("node:os"));
@@ -83,6 +84,26 @@ function extractIpv4Address(value) {
         }
     }
     return "";
+}
+/**
+ * Reads the inverter address from the instance settings. The entry may be a
+ * display label around the address, as the search writes it.
+ *
+ * @param value stored setting
+ * @returns the address; "" with a reason for an unusable entry; "" alone when
+ *   nothing is entered
+ */
+function readConfiguredIp(value) {
+    const ip = extractIpv4Address(value);
+    if (ip !== "") {
+        return { ip };
+    }
+    if (value == null || (typeof value === "string" && value.trim() === "")) {
+        return { ip: "" };
+    }
+    const validation = validateIpv4Address(value);
+    // Never valid here: extractIpv4Address() would have found the address.
+    return validation.valid ? { ip: "" } : { ip: "", invalid: validation.reason };
 }
 function buildIdInfoRequest() {
     const data = Buffer.from([

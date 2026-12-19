@@ -45,6 +45,7 @@ const GoodWe_1 = require("./GoodWe/GoodWe");
 const config_1 = require("./lib/config");
 const control_1 = require("./lib/control");
 const errors_1 = require("./lib/errors");
+const health_1 = require("./lib/health");
 const goodwe_discovery_1 = require("./lib/goodwe-discovery");
 const scheduler_1 = require("./scheduler");
 const states_1 = __importDefault(require("./states"));
@@ -74,17 +75,16 @@ class Goodwe extends utils.Adapter {
         (0, config_1.normalizeBooleanConfig)(this.config);
         await this.states.InitializeObjects();
         await this.states.SetConnection(false);
-        const configuredIp = (0, goodwe_discovery_1.extractIpv4Address)(this.config.ipAddr);
-        if (configuredIp === "") {
+        const configured = (0, goodwe_discovery_1.readConfiguredIp)(this.config.ipAddr);
+        if (configured.invalid !== undefined) {
+            this.log.error(`Invalid inverter IP address "${this.config.ipAddr}": ${configured.invalid}`);
+            return;
+        }
+        if (configured.ip === "") {
             this.log.warn("No inverter IP address configured yet");
             return;
         }
-        this.config.ipAddr = configuredIp;
-        const ipValidation = (0, goodwe_discovery_1.validateIpv4Address)(this.config.ipAddr);
-        if (!ipValidation.valid) {
-            this.log.error(`Invalid inverter IP address "${this.config.ipAddr}": ${ipValidation.reason}`);
-            return;
-        }
+        this.config.ipAddr = configured.ip;
         const transport = (0, config_1.normalizeTransport)(this.config.transport);
         await this.inverter.Connect(this.config.ipAddr, config_1.transportPorts[transport], {
             timeoutMs: this.config.timeoutMs,
@@ -119,6 +119,20 @@ class Goodwe extends utils.Adapter {
         }
     }
     async onMessage(obj) {
+        // Page "Health" of admin 8.4.0 and later; answered from the last poll.
+        if (obj?.command === "getHealth") {
+            if (obj.callback) {
+                const findings = (0, health_1.healthFindings)({
+                    ipAddr: this.config.ipAddr,
+                    online: this.inverter.Status,
+                    workMode: this.inverter.RunningData.WorkMode,
+                    errorMessage: this.inverter.RunningData.ErrorMessage,
+                    bmsErrorCode: this.inverter.BmsInfo.ErrorCode,
+                });
+                this.sendTo(obj.from, obj.command, { findings }, obj.callback);
+            }
+            return;
+        }
         await (0, admin_messages_1.handleAdapterMessage)(this, obj);
     }
     /**

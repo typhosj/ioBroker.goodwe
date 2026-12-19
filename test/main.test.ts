@@ -54,12 +54,14 @@ import {
   getIpv4CandidatesFromSubnet,
   isGoodWeIdInfoResponse,
   parseIdInfoResponse,
+  readConfiguredIp,
   validateIpv4Address,
 } from "../src/lib/goodwe-discovery";
 import {
   getDecodedBmsStatuses,
   getDecodedRunningStatuses,
 } from "../src/mappers/status-mapper";
+import { healthFindings } from "../src/lib/health";
 import { probeModbusTcp } from "../src/api/admin-messages";
 import type * as AdminMessages from "../src/api/admin-messages";
 import type { GoodWeUdp } from "../src/GoodWe/GoodWe";
@@ -5073,6 +5075,146 @@ describe("admin message limits", () => {
     assert.equal(clampProbeTimeout(1), 100);
     assert.equal(clampProbeTimeout(1e9), 10000);
     assert.equal(clampProbeTimeout(1500.9), 1500);
+  });
+});
+
+describe("configured inverter address", () => {
+  it("tells a missing entry from an unusable one", () => {
+    assert.deepEqual(readConfiguredIp("192.168.178.20"), {
+      ip: "192.168.178.20",
+    });
+    assert.deepEqual(readConfiguredIp("GW10K-ET (192.168.178.20)"), {
+      ip: "192.168.178.20",
+    });
+    for (const value of [undefined, null, "", "   "]) {
+      assert.deepEqual(readConfiguredIp(value), { ip: "" }, String(value));
+    }
+    for (const [value, reason] of [
+      ["127.0.0.1", "127.0.0.0/8 is localhost"],
+      ["0.1.2.3", "0.0.0.0/8 is not a usable host address"],
+      [
+        "255.255.255.255",
+        "multicast and reserved addresses are not usable host addresses",
+      ],
+      ["256.1.1.1", "IP address octets must be 0-255"],
+      ["192.168.178", "IP address must contain four octets"],
+      ["inverter", "IP address must contain four octets"],
+      [42, "IP address must be a string"],
+    ] as const) {
+      assert.deepEqual(
+        readConfiguredIp(value),
+        { ip: "", invalid: reason },
+        String(value),
+      );
+    }
+  });
+});
+
+describe("health page of admin", () => {
+  const healthy = {
+    ipAddr: "192.168.178.20",
+    online: true,
+    workMode: 1,
+    errorMessage: 0,
+    bmsErrorCode: 0,
+  };
+
+  it("reports nothing for a reachable inverter without faults", () => {
+    assert.deepEqual(healthFindings(healthy), []);
+  });
+
+  it("reports a missing address as a config error", () => {
+    for (const ipAddr of [undefined, null, "", "  "]) {
+      const findings = healthFindings({ ...healthy, ipAddr, online: false });
+
+      assert.deepEqual(
+        findings.map((f) => [f.check, f.severity, f.lens]),
+        [["ipMissing", "error", "config"]],
+        String(ipAddr),
+      );
+      assert.ok(findings[0].title.de && findings[0].message.de);
+    }
+  });
+
+  it("reports an unusable address with the reason as a config error", () => {
+    const findings = healthFindings({
+      ...healthy,
+      ipAddr: "127.0.0.1",
+      online: false,
+    });
+
+    assert.deepEqual(
+      findings.map((f) => [f.check, f.severity, f.lens]),
+      [["ipInvalid", "error", "config"]],
+    );
+    assert.match(findings[0].message.de, /127\.0\.0\.0\/8 is localhost/);
+  });
+
+  it("finds the address in a pasted text like onReady does", () => {
+    assert.deepEqual(
+      healthFindings({ ...healthy, ipAddr: "GW10K-ET at 192.168.178.20" }),
+      [],
+    );
+  });
+
+  it("lists the active inverter faults and battery alarms, lowest and highest bit", () => {
+    const findings = healthFindings({
+      ...healthy,
+      errorMessage: 0x80000001,
+      bmsErrorCode: 0x8000,
+    });
+
+    assert.deepEqual(
+      findings.map((f) => [f.check, f.severity, f.lens]),
+      [
+        ["inverterFault", "error", "devices"],
+        ["batteryAlarm", "error", "devices"],
+      ],
+    );
+    assert.equal(
+      findings[0].message.en,
+      "The inverter reports: GFCI Device Check Failure, Internal Communication Failure.",
+    );
+    assert.equal(
+      findings[1].message.de,
+      "Das Batteriemanagement meldet: Charging over-voltage3.",
+    );
+  });
+
+  it("ignores battery alarm bits beyond the specified sixteen", () => {
+    assert.deepEqual(healthFindings({ ...healthy, bmsErrorCode: 0x10000 }), []);
+  });
+
+  it("leaves out the utility loss in off-grid mode only", () => {
+    const utilityLoss = 1 << 9;
+    const check = (workMode: number, errorMessage: number): string[] =>
+      healthFindings({ ...healthy, workMode, errorMessage }).map(
+        (f) => f.message.en,
+      );
+
+    assert.deepEqual(check(2, utilityLoss), []);
+    assert.deepEqual(check(2, utilityLoss | 0x2000), [
+      "The inverter reports: Over Temperature.",
+    ]);
+    for (const workMode of [0, 1, 3]) {
+      assert.deepEqual(
+        check(workMode, utilityLoss),
+        ["The inverter reports: Utility Loss."],
+        String(workMode),
+      );
+    }
+  });
+
+  it("drops device findings while the inverter is offline, the values may be old", () => {
+    assert.deepEqual(
+      healthFindings({
+        ...healthy,
+        online: false,
+        errorMessage: 0xffffffff,
+        bmsErrorCode: 0xffff,
+      }),
+      [],
+    );
   });
 });
 
