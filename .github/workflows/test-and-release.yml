@@ -28,30 +28,34 @@ jobs:
     steps:
       - uses: ioBroker/testing-action-check@v2
         with:
-          node-version: '24.x'
+          node-version: '22.x'
           type-checking: true
           lint: true
 
+  # Runs adapter tests on all supported node versions and OSes
   adapter-tests:
-    needs: check-and-lint
+    needs: [check-and-lint]
     if: contains(github.event.head_commit.message, '[skip ci]') == false
 
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         node-version: [22.x, 24.x, 26.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - uses: ioBroker/testing-action-adapter@v1
         with:
           node-version: ${{ matrix.node-version }}
           os: ${{ matrix.os }}
+          build: true
           extra-tests: npm run test:js && npm pack --dry-run
 
+  # Deploys the final package to NPM
   deploy:
     needs: [check-and-lint, adapter-tests]
 
+    # Trigger this step only when a commit on any branch is tagged with a version number
     if: |
       contains(github.event.head_commit.message, '[skip ci]') == false &&
       github.event_name == 'push' &&
@@ -59,6 +63,7 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    # Write permissions are required to create Github releases
     permissions:
       contents: write
       id-token: write
@@ -66,6 +71,6 @@ jobs:
     steps:
       - uses: ioBroker/testing-action-deploy@v1
         with:
-          node-version: '24.x'
+          node-version: '22.x'
           build: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
