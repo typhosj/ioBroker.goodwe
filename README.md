@@ -306,7 +306,7 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 MIT License
 
 Copyright (c) 2023 Thomas Schönberger <SchoenbergerThomas@freenet.de>  
-Copyright (c) 2025-2026 typhosj <typhosj@gmx.de>
+Copyright (c) 2025-2027 typhosj <typhosj@gmx.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
