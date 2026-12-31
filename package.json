@@ -62,7 +62,7 @@
   "overrides": {
     "diff": "^9.0.0",
     "esbuild": "^0.25.12",
-    "glob": "^14.0.3",
+    "glob": "^15.0.14",
     "mocha": {
       "minimatch": "^11.0.1"
     },
