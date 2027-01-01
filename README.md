@@ -220,6 +220,30 @@ GoodWe does not document its writable registers. Control is off by default, and 
 happens at your own risk: a wrong value changes inverter settings that the adapter cannot restore.
 Leave it off if you only want to read data.
 
+## Migrating from goodwe-pv
+
+The adapter [ioBroker.goodwe-pv](https://github.com/hombach/ioBroker.goodwe-pv) is discontinued in favor of this one. Both read the same registers, but there is no automatic migration: install this adapter, enter the inverter IP address, and change scripts, visualizations and history settings from `goodwe-pv.0.*` to `goodwe.0.*`. Stop the `goodwe-pv` instance once the new one is connected, so the inverter is not polled twice.
+
+Most state IDs are the same after the namespace. These differ:
+
+| goodwe-pv | goodwe |
+| --- | --- |
+| `RunningData.ModulTemperature` | `RunningData.ModuleTemperature` |
+| `RunningData.SaftyCountry` | `RunningData.SafetyCountry` |
+| `RunningData.Battery1.ModeText` | `RunningData.Battery1.Mode`, a number with enum labels |
+| `RunningData.WorkModeText` | `RunningData.WorkMode`, a number with enum labels |
+| `RunningData.DiagStatus.*` | `RunningData.DiagStatusActive`, the active bits as text |
+| `BMSInfo.Errors.*` | `BMSInfo.ErrorCodeActive`, the active bits as text |
+| `BMSInfo.Warnings.*` | `BMSInfo.WarningCodeActive`, the active bits as text |
+| `BMSInfo.WarningCode` | `BMSInfo.WarningCodeL` |
+| `BMSInfo.Protocol` | `BMSInfo.BatteryProtocol` |
+
+The names of the modes and bits in the text states are not the same as in goodwe-pv, so check scripts that compare them. With no active bit, the text is empty instead of `-`. A script that needs a single bit can test the raw number in `RunningData.DiagStatusL`, `BMSInfo.ErrorCode` or `BMSInfo.WarningCodeL`.
+
+`BMSInfo.WarningCodeL`, `WarningCodeH`, `WarningCodeActive`, `ErrorCodeH`, `BatteryProtocol` and `SoftwareVersion` need `pollExtended` and `pollBmsExtended`, which are both on by default.
+
+To keep the old names, create [aliases](https://www.iobroker.net/#en/documentation/dev/aliases.md) that point to the new states.
+
 ## Troubleshooting
 
 ### Health page in admin
@@ -264,6 +288,10 @@ Recurring `retry` messages on debug level mean single UDP answers are getting lo
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- Fixed `RunningData.UpsLoadPercent` being 100 times too low: the inverter sends whole percent, not hundredths as the GoodWe protocol document says. Charts and history of this state jump at the update.
+- The README describes the migration from the discontinued adapter goodwe-pv and lists the state IDs that differ (#65).
+
 ### 1.5.0 (2026-12-19)
 - Modbus TCP is no longer marked as experimental: users have confirmed it on the WiFi/LAN dongle 2.0 (#59).
 - A missing or unusable inverter address, active inverter faults and battery alarms show on the page "Health" of admin 8.4.0 and later.
