@@ -454,6 +454,23 @@ describe("GoodWe UDP parser", () => {
     assert.equal(inverter.RunningData.DerateFrozenPower, -12345);
   });
 
+  it("reads the back-up load as whole percent", async () => {
+    // The specification lists a scale of 100, but recorded answers of real
+    // inverters hold whole percent: a GW10K-ET with 312 W on the back-up
+    // output answers 4. The last value is no valid load and stays visible.
+    for (const raw of [4, 0, 1, 100, 0xffff]) {
+      const socket = new FakeSocket(() => {
+        return buildRegisterResponse(registerGroups.runningData, (response) => {
+          response.writeUInt16BE(raw, 5 + (35173 - 35100) * 2);
+        });
+      });
+      const inverter = createInverter(socket);
+
+      assert.equal(await inverter.ReadGroup("runningData"), true);
+      assert.equal(inverter.RunningData.UpsLoadPercent, raw);
+    }
+  });
+
   it("decodes battery temperatures below zero", async () => {
     // The specification lists these registers as U16, which turned -0.1 °C
     // into 6553.5 °C. The extremes guard the sign bit on both sides.

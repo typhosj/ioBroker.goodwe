@@ -381,8 +381,8 @@ const registerGroups: Record<string, RegisterGroup> = {
       entry(35172, "RunningData.TotalPower", "TotalPower", TYPE.S16, {
         unit: "W",
       }),
+      // The specification lists a scale of 100, real inverters send whole percent.
       entry(35173, "RunningData.UpsLoadPercent", "UpsLoadPercent", TYPE.U16, {
-        scale: 100,
         unit: "%",
       }),
       entry(35174, "RunningData.AirTemperature", "AirTemperature", TYPE.S16, {
